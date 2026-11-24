@@ -2,8 +2,8 @@
 import 'package:flutter/widgets.dart';
 
 class ChatItem {
-  String actor = '';
   int type = 1;
+  String actor = '';
   String reasoningContent = '';
   String content = '';
   bool reasonEnd = false;
@@ -12,4 +12,8 @@ class ChatItem {
 // 1. 定义一个自定义 Intent
 class SubmitIntent extends Intent {
   const SubmitIntent();
+}
+
+class ErrorMsg {
+
 }

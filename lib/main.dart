@@ -1,12 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_agent_java/agent/view/ui.dart';
-import 'package:flutter_lib_common/start/main-riverpod.dart';
-// 顶层变量是懒加载的（Lazily Initialized）。 Dart 语言规范规定，顶层变量和静态变量只有在第一次被读取时，其初始化表达式才会执行。
-final visitRoutes = <String, WidgetBuilder>{'home': (BuildContext context, {arguments}) => const HomePage()};
+import 'package:flutter_agent_java/splash.dart';
+import 'package:flutter_lib_common/main.dart';
 
-final authRoutes = <String, WidgetBuilder>{};
+import 'setting/model-setting.dart';
+
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+// 定义路由实例
+final GoRouter router = GoRouter(
+  navigatorKey: rootNavigatorKey,
+  routes: [
+    GoRoute(path: '/', builder: (BuildContext context, GoRouterState state) => const PageSplash()),
+    GoRoute(
+      path: '/home', // 定义带路径参数的路由
+      builder: (BuildContext context, GoRouterState state) {
+        // 获取路径参数
+        // final id = state.pathParameters['id']!;
+        return HomePage();
+      },
+    ),
+    GoRoute(path: '/setting', builder: (BuildContext context, GoRouterState state) => ModelSetting())
+  ],
+  // 配置 404 错误页
+  // errorBuilder: (context, state) => const ErrorScreen(),
+);
 
 void main() async {
   const appConfig = {};
-  runApp(MyAppRiverPod(visitRoutes, authRoutes, appConfig));
+  // 错误处理
+  FlutterError.onError = (details) {
+    // 上报崩溃
+  };
+  runApp(MyAppRiverPod(appConfig, router));
 }

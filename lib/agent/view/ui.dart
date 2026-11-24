@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_agent_java/agent/viewmodel/main.dart';
@@ -24,13 +21,7 @@ class HomeState extends BaseStateRP {
 
   final chatList = <ChatItem>[];
 
-  final _dataBuffer = StringBuffer();
-
   int _inputMaxLines = 1;
-
-  StreamSubscription<String>? _streamSubscription;
-
-  Completer? _abortTrigger;
 
   ScrollController? _controller;
 
@@ -42,21 +33,20 @@ class HomeState extends BaseStateRP {
   void initState() {
     super.initState();
 
-    _focusNode = FocusNode();
-    _controller = ScrollController();
-    _textEditingController = TextEditingController();
+    addListener(_focusNode = FocusNode());
+    addListener(_controller = ScrollController());
+    addListener(_textEditingController = TextEditingController());
 
     _focusNode?.addListener(() {
       if (_focusNode != null && _focusNode!.hasFocus) {
+        print('_focusNode on');
         _inputMaxLines = 5;
       } else {
+        print('_focusNode off');
         _inputMaxLines = 1;
       }
       setState(() {});
     });
-
-    // _controller?.dispose();
-    // _focusNode?.dispose();
   }
 
   @override
@@ -88,204 +78,44 @@ class HomeState extends BaseStateRP {
               itemCount: chatList.length,
             ),
           ),
-          Center(
-            child: Row(
-              children: [
-                Expanded(
-                  child: AnimatedSize(
-                    duration: duration,
-                    alignment: AlignmentGeometry.bottomStart,
-                    child: Autocomplete<String>(
-                      textEditingController: _textEditingController,
-                      focusNode: _focusNode,
-                      optionsBuilder: (TextEditingValue value) {
-                        if (value.text.isEmpty) return const Iterable<String>.empty();
-                        return ['/设置1', '/设置2'].where((item) => item.contains(value.text));
-                      },
-                      fieldViewBuilder:
-                          (BuildContext context, TextEditingController control, FocusNode focusNode, VoidCallback onFieldSubmitted) {
-                            return Shortcuts(
-                              shortcuts: {
-                                LogicalKeySet(LogicalKeyboardKey.end): const SubmitIntent()
-                              } ,
-                              child: Actions(
-                                actions: {
-                                  SubmitIntent: CallbackAction<SubmitIntent>(
-                                    onInvoke: (intent) {
-                                      // 在这里执行提交逻辑
-                                      print('Enter 提交');
-                                      return null;
-                                    },
-                                  ),
-                                },
-                                child: TextField(
-                                  focusNode: focusNode,
-                                  maxLines: _inputMaxLines,
-                                  controller: control,
-                                  showCursor: true,
-                                  onChanged: (value) => _currentInput = value,
-                                  onSubmitted: (value) {
-                                    print('onSubmitted');
-                                    onFieldSubmitted.call();
-                                  },
-                                  decoration: InputDecoration(
-                                    hintText: '请输入内容',
-                                    contentPadding: EdgeInsetsDirectional.all(8),
-                                    border: OutlineInputBorder(),
-                                    // prefixIcon: Text('prefixIcon'),
-                                    suffixIcon: TextFieldTapRegion(
-                                      child: _inputMaxLines == 1
-                                          ? Row(
-                                              crossAxisAlignment: CrossAxisAlignment.end,
-                                              mainAxisAlignment: MainAxisAlignment.end,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                IconButton(icon: Icon(Icons.attach_file), onPressed: () {}),
-                                                IconButton(icon: Icon(Icons.keyboard_voice), onPressed: () {}),
-                                                IconButton(icon: Icon(Icons.send), onPressed: onSendPressed),
-                                              ],
-                                            )
-                                          : Column(
-                                              crossAxisAlignment: CrossAxisAlignment.end,
-                                              mainAxisAlignment: MainAxisAlignment.end,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                IconButton(icon: Icon(Icons.attach_file), onPressed: () {}),
-                                                IconButton(icon: Icon(Icons.keyboard_voice), onPressed: () {}),
-                                                IconButton(icon: Icon(Icons.send), onPressed: onSendPressed),
-                                              ],
-                                            ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                      optionsViewBuilder: (BuildContext context, AutocompleteOnSelected<String> onSelected, Iterable<String> options) {
-                        return Align(
-                          alignment: Alignment.topCenter, // 贴底，向上生长
-                          child: Material(
-                            elevation: 6,
-                            borderRadius: BorderRadius.circular(8),
-                            child: SizedBox(
-                              width: 200,
-                              // 限制最大高度，避免顶到状态栏
-                              height: 200,
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: options.length,
-                                itemBuilder: (_, i) {
-                                  final item = options.elementAt(i);
-                                  return ListTile(title: Text(item), onTap: () => onSelected(item));
-                                },
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+          Row(
+            children: [
+              Expanded(
+                child: AnimatedSize(
+                  duration: duration,
+                  alignment: AlignmentGeometry.bottomStart,
+                  child: Autocomplete<String>(
+                    textEditingController: _textEditingController,
+                    optionsViewOpenDirection: OptionsViewOpenDirection.up,
+                    focusNode: _focusNode,
+                    optionsBuilder: (TextEditingValue value) {
+                      if (value.text.isEmpty) return const Iterable<String>.empty();
+                      return ['/设置1', '/设置2'].where((item) => item.contains(value.text));
+                    },
+                    onSelected: (value) {
+                      print('Autocomplete onSelected = ' + value);
+                      _currentInput = value;
+                    },
+                    fieldViewBuilder:
+                        (
+                          BuildContext context,
+                          TextEditingController textEditingController,
+                          FocusNode focusNode,
+                          VoidCallback onFieldSubmitted,
+                        ) {
+                          return getFieldView(context, textEditingController, focusNode, onFieldSubmitted);
+                        },
+                    optionsViewBuilder: (BuildContext context, AutocompleteOnSelected<String> onSelected, Iterable<String> options) {
+                      return getOptionsView(context, onSelected, options);
+                    },
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
     );
-  }
-
-  void _flushEvent(ChatItem currentItem) {
-    final data = _dataBuffer.toString();
-    _dataBuffer.clear();
-    if (data.isEmpty) return;
-
-    // 这里的 data 就是服务端推送的一条完整消息（通常是 JSON 字符串）
-    // 在 setState 中更新 UI
-    setState(() {
-      final json = jsonDecode(data);
-      final reasoningContent = json['choices'][0]['delta']['reasoning_content'] ?? '';
-      final content = json['choices'][0]['delta']['content'] ?? '';
-      // print('content = ' + (reasoning_content ?? content ?? json.toString()));
-      setState(() {
-        currentItem.type = 2;
-        String model = json['model'];
-        currentItem.actor = "${model.substring(0, 7)}：";
-        currentItem.reasoningContent = currentItem.reasoningContent + reasoningContent;
-        currentItem.content = currentItem.content + content;
-        // 下一帧执行滚动动画
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_controller != null && _controller!.hasClients) {
-            _controller!.animateTo(
-              _controller!.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 50),
-              curve: Curves.easeOut,
-            );
-          }
-        });
-        if (currentItem.content.isNotEmpty) {
-          currentItem.reasonEnd = true;
-        }
-      });
-    });
-  }
-
-  void onSendPressed() async {
-    print('发送');
-    if (_currentInput.isEmpty) {
-      m_showSnackBar('请输入提问内容?', type: MsgType.error);
-      return;
-    }
-    _streamSubscription?.cancel();
-
-    final request = {
-      "messages": [
-        {"role": "user", "content": _currentInput},
-      ],
-      "stream": true,
-      "return_progress": true,
-      "reasoning_format": "auto",
-      "backend_sampling": false,
-      "timings_per_token": true,
-    };
-
-    addListener(_abortTrigger = Completer());
-    chatList.add(
-      ChatItem()
-        ..actor = '我：'
-        ..type = 1
-        ..content = _currentInput,
-    );
-
-    final currentItem = ChatItem()
-      ..reasoningContent = ''
-      ..type = 2
-      ..content = '';
-    chatList.add(currentItem);
-
-    final openaiVm = ref.read(openaiVmProvider.notifier);
-    final response = openaiVm.chat(request, abortTrigger: _abortTrigger?.future);
-
-    _streamSubscription = response.listen(
-      (line) {
-        openaiVm.listenBody(
-          line,
-          _dataBuffer,
-          flushEvent: () {
-            _flushEvent(currentItem);
-          },
-          streamSubscription: _streamSubscription,
-        );
-      },
-      onError: (e) {
-        print(e);
-        /* 错误处理 */
-      },
-      onDone: () {
-        _streamSubscription?.cancel();
-        /* 流结束 */
-      },
-    );
-    addListener(_streamSubscription);
   }
 
   Widget getListItem(BuildContext context, int index) {
@@ -299,7 +129,6 @@ class HomeState extends BaseStateRP {
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
-            // mainAxisAlignment: currentItem.type == 1 ? MainAxisAlignment.start : MainAxisAlignment.end,
             children: [
               Padding(
                 padding: const EdgeInsets.all(8.0),
@@ -331,6 +160,249 @@ class HomeState extends BaseStateRP {
           ),
           Text(currentItem.content, style: TextStyle(color: Colors.grey.shade900, fontSize: 13)),
         ],
+      ),
+    );
+  }
+
+  Widget getFieldView(BuildContext context, TextEditingController control, FocusNode focusNode, VoidCallback onFieldSubmitted) {
+    return Shortcuts(
+      shortcuts: {LogicalKeySet(LogicalKeyboardKey.control): const SubmitIntent()},
+      child: Actions(
+        actions: {
+          SubmitIntent: CallbackAction<SubmitIntent>(
+            onInvoke: (intent) {
+              // 在这里执行提交逻辑
+              print('SubmitIntent onInvoke');
+              return null;
+            },
+          ),
+        },
+        child: TextField(
+          focusNode: focusNode,
+          maxLines: _inputMaxLines,
+          controller: control,
+          showCursor: true,
+          onChanged: (value) {
+            // print('TextField onChanged = ' + value);
+            _currentInput = value;
+          },
+          onSubmitted: (value) {
+            print('TextField onSubmitted = ' + value);
+            onSendPressed();
+            // onFieldSubmitted(); // onFieldSubmitted会控制自动选择option
+          },
+          decoration: InputDecoration(
+            hintText: '请输入内容',
+            contentPadding: EdgeInsetsDirectional.all(8),
+            border: OutlineInputBorder(),
+            // prefixIcon: Text('prefixIcon'),
+            suffixIcon: TextFieldTapRegion(
+              child: _inputMaxLines == 1
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: getInnerButton(onFieldSubmitted),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: getInnerButton(onFieldSubmitted),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget getOptionsView(BuildContext context, AutocompleteOnSelected<String> onSelected, Iterable<String> options) {
+    return Align(
+      alignment: Alignment.bottomLeft, // 贴底，向上生长
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300, maxHeight: 120),
+        child: Material(
+          elevation: 6,
+          borderRadius: BorderRadius.circular(8),
+          child: ListView.builder(
+            itemCount: options.length,
+            itemBuilder: (_, i) {
+              final item = options.elementAt(i);
+              return ListTile(
+                dense: true,
+                minTileHeight: 40,
+                visualDensity: const VisualDensity(vertical: -4),
+                // contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                minVerticalPadding: 4,
+                title: Text(item),
+                onTap: () => onSelected(item),
+                // minTileHeight: 24,
+                trailing: Text('${i + 1}'),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> getInnerButton(VoidCallback onFieldSubmitted) {
+    return [
+      Tooltip(
+        message: '附件',
+        child: IconButton(icon: Icon(Icons.attach_file), onPressed: () {}),
+      ),
+      Tooltip(
+        message: '说话',
+        child: IconButton(icon: Icon(Icons.keyboard_voice), onPressed: () {}),
+      ),
+      Tooltip(
+        message: '发送',
+        child: IconButton(
+          icon: Icon(Icons.send),
+          onPressed: () {
+            onSendPressed();
+            // onFieldSubmitted();
+          },
+        ),
+      ),
+    ];
+  }
+
+  void _flushEvent(ChatItem currentItem, ChatItem info) {
+    // 在 setState 中更新 UI
+    setState(() {
+      currentItem.actor = info.actor;
+      currentItem.reasoningContent = currentItem.reasoningContent + info.reasoningContent;
+      currentItem.content = currentItem.content + info.content;
+      if (currentItem.content.isNotEmpty) {
+        currentItem.reasonEnd = true;
+      }
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_controller != null && _controller!.hasClients) {
+        _controller!.animateTo(_controller!.position.maxScrollExtent, duration: const Duration(milliseconds: 50), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  void _errorEvent(ChatItem currentItem, ChatItem info, e) {
+    setState(() {
+      currentItem.actor = info.actor;
+      currentItem.reasoningContent = info.reasoningContent;
+      currentItem.content = e.toString();
+      currentItem.reasonEnd = true;
+    });
+    // 下一帧执行滚动动画
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_controller != null && _controller!.hasClients) {
+        _controller!.animateTo(_controller!.position.maxScrollExtent, duration: const Duration(milliseconds: 50), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  void onSendPressed() async {
+    print('发送');
+    if (_currentInput.isEmpty) {
+      m_showSnackBar('请输入提问内容?', type: MsgType.error);
+      return;
+    }
+    final request = {
+      "messages": [
+        {"role": "user", "content": _currentInput},
+      ],
+      "stream": true,
+      "return_progress": true,
+      "reasoning_format": "auto",
+      "backend_sampling": false,
+      "timings_per_token": true,
+    };
+
+    chatList.add(
+      ChatItem()
+        ..type = 1
+        ..actor = '我：'
+        ..content = _currentInput,
+    );
+
+    final currentItem = ChatItem()..type = 2;
+    chatList.add(currentItem);
+
+    setState(() {});
+
+    // custom(request, currentItem);
+    // langchain(_currentInput, currentItem);
+    langchainTool(_currentInput, currentItem);
+    // langchainRag(_currentInput, currentItem);
+
+    _currentInput = '';
+    _textEditingController?.clear();
+  }
+
+  void langchainRag(dynamic request, ChatItem currentItem) async {
+    final openaiVm = ref.read(openaiVmProvider.notifier);
+    addListener(
+      await openaiVm.langchainChatRag(
+        request,
+        onFlush: (newObj) {
+          _flushEvent(currentItem, newObj);
+        },
+        onDone: () {},
+        onError: (newObj, e) {
+          _errorEvent(currentItem, newObj, e);
+        },
+      ),
+    );
+  }
+
+  void langchainTool(dynamic request, ChatItem currentItem) async {
+    final openaiVm = ref.read(openaiVmProvider.notifier);
+    addListener(
+      openaiVm.langchainChatTool(
+        request,
+        onFlush: (newObj) {
+          _flushEvent(currentItem, newObj);
+        },
+        onDone: () {},
+        onError: (newObj, e) {
+          _errorEvent(currentItem, newObj, e);
+        },
+      ),
+    );
+  }
+
+  void langchain(dynamic request, ChatItem currentItem) async {
+    final openaiVm = ref.read(openaiVmProvider.notifier);
+    addListener(
+      openaiVm.langchainChat(
+        request,
+        onFlush: (newObj) {
+          _flushEvent(currentItem, newObj);
+        },
+        onDone: () {},
+        onError: (newObj, e) {
+          _errorEvent(currentItem, newObj, e);
+        },
+      ),
+    );
+  }
+
+  void custom(dynamic request, ChatItem currentItem) {
+    final openaiVm = ref.read(openaiVmProvider.notifier);
+    addListener(
+      openaiVm.customChat(
+        request,
+        onFlush: (newObj) {
+          _flushEvent(currentItem, newObj);
+        },
+        onError: (newObj, e) {
+          _errorEvent(currentItem, newObj, e);
+        },
+        onDone: () {
+          print('current is Done');
+        },
       ),
     );
   }
