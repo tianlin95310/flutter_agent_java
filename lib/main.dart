@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_agent_java/agent/view/ui.dart';
 import 'package:flutter_agent_java/splash.dart';
@@ -20,7 +21,7 @@ final GoRouter router = GoRouter(
         return HomePage();
       },
     ),
-    GoRoute(path: '/setting', builder: (BuildContext context, GoRouterState state) => ModelSetting())
+    GoRoute(path: '/setting', builder: (BuildContext context, GoRouterState state) => ModelSetting()),
   ],
   // 配置 404 错误页
   // errorBuilder: (context, state) => const ErrorScreen(),
@@ -29,8 +30,12 @@ final GoRouter router = GoRouter(
 void main() async {
   const appConfig = {};
   // 错误处理
-  FlutterError.onError = (details) {
-    // 上报崩溃
-  };
+  if (kReleaseMode) {
+    FlutterError.onError = (details) {
+      print('FlutterError onError details');
+      print(details);
+      // 上报崩溃
+    };
+  }
   runApp(MyAppRiverPod(appConfig, router));
 }

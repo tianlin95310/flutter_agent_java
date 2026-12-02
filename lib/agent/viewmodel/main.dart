@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_agent_java/agent/model/main.dart';
 import 'package:flutter_lib_common/main.dart';
 import 'package:langchain/langchain.dart';
+import 'package:langchain_community/langchain_community.dart';
 
 import '../model/vo.dart';
 import '../tools/llm.dart';
@@ -41,18 +42,16 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
     Stream stream = retrievalChain.stream(request);
 
     return stream.listen(
-          (chunk) {
+      (chunk) {
         ChatItem chatItem = ChatItem()
           ..reasoningContent = ''
-          ..content = chunk
-          ..actor = 'AI';
+          ..content = chunk;
 
         onFlush?.call(chatItem);
       },
       onDone: onDone,
       onError: (e) {
         ChatItem info = ChatItem();
-        info.actor = "未知：";
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;
@@ -64,7 +63,21 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
   StreamSubscription langchainChatTool(dynamic request, {Function? onFlush, void Function()? onDone, Function? onError}) {
     final llm = ref.read(llmProvider);
 
-    final agent = ToolsAgent.fromLLMAndTools(llm: llm, tools: [routeTool]);
+    final tools = ToolWrapper(onFlush);
+
+    final agent = ToolsAgent.fromLLMAndTools(
+      llm: llm,
+      tools: [
+        tools.goRouterTool(),
+        tools.currentTimeTool(),
+        CalculatorTool(),
+        // 搜索引擎服务
+        // TavilySearchResultsTool(
+        //   baseUrl: 'http://www.baidu.com',
+        //   defaultOptions: TavilySearchResultsToolOptions(maxResults: 10),
+        // ),
+      ],
+    );
     final executor = AgentExecutor(
       agent: agent,
       maxIterations: 5,
@@ -82,18 +95,15 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
 
     return stream.listen(
       (chunk) {
-        print('chunk.runtimeType = ${chunk.runtimeType}');
+        print('chunk = ${chunk.toString()}');
         ChatItem chatItem = ChatItem()
           ..reasoningContent = ''
-          ..content = chunk['output']
-          ..actor = 'AI';
-
+          ..content = chunk['output'];
         onFlush?.call(chatItem);
       },
       onDone: onDone,
       onError: (e) {
         ChatItem info = ChatItem();
-        info.actor = "未知：";
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;
@@ -114,13 +124,10 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
         reasoningContent.write(reasoning);
         final text = chunk.output.content.whereType<AIChatMessageTextBlock>().map((block) => block.text).join('');
         content.write(text);
-        final model = chunk.metadata['model'];
-        final modelSub = model.substring(0, 7);
 
         ChatItem chatItem = ChatItem()
           ..reasoningContent = reasoningContent.toString()
-          ..content = content.toString()
-          ..actor = modelSub;
+          ..content = content.toString();
 
         onFlush?.call(chatItem);
         reasoningContent.clear();
@@ -128,7 +135,6 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
       },
       onError: (e) {
         ChatItem info = ChatItem();
-        info.actor = "未知：";
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;
@@ -161,12 +167,9 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
           final json = jsonDecode(data);
           final reasoningContent = json['choices'][0]['delta']['reasoning_content'] ?? '';
           final content = json['choices'][0]['delta']['content'] ?? '';
-          final model = json['model'];
-          final modelSub = model.substring(0, 7);
           ChatItem chatItem = ChatItem()
             ..reasoningContent = reasoningContent
-            ..content = content
-            ..actor = modelSub;
+            ..content = content;
 
           onFlush?.call(chatItem);
           return;
@@ -197,7 +200,6 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
         print('onError e.runtimeType = ${e.runtimeType}');
         ChatItem info = ChatItem();
 
-        info.actor = "未知：";
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;

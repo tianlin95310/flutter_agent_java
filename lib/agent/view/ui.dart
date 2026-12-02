@@ -1,10 +1,13 @@
+import 'package:audio_stream_player/audio_stream_player.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_agent_java/agent/viewmodel/main.dart';
 import 'package:flutter_lib_common/main.dart';
 import 'package:flutter_lib_common/mixin/ui-interaction.dart';
+import 'package:record/record.dart';
 
 import '../model/vo.dart';
+import '../tools/inner.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -29,6 +32,14 @@ class HomeState extends BaseStateRP {
 
   TextEditingController? _textEditingController;
 
+  final AudioRecorder _record = AudioRecorder();
+
+  final bool _isInfinity = false;
+
+  List<Uint8List>? allChunks;
+
+  Key? _uniqueKey;
+
   @override
   void initState() {
     super.initState();
@@ -36,17 +47,24 @@ class HomeState extends BaseStateRP {
     addListener(_focusNode = FocusNode());
     addListener(_controller = ScrollController());
     addListener(_textEditingController = TextEditingController());
-
+    _uniqueKey = UniqueKey();
     _focusNode?.addListener(() {
-      if (_focusNode != null && _focusNode!.hasFocus) {
-        print('_focusNode on');
-        _inputMaxLines = 5;
-      } else {
-        print('_focusNode off');
-        _inputMaxLines = 1;
-      }
-      setState(() {});
+      setState(() {
+        if (_focusNode != null && _focusNode!.hasFocus) {
+          print('_focusNode on');
+          _inputMaxLines = 5;
+        } else {
+          print('_focusNode off');
+          _inputMaxLines = 1;
+        }
+      });
     });
+  }
+
+  @override
+  void dispose() {
+    _record.dispose();
+    super.dispose();
   }
 
   @override
@@ -63,7 +81,6 @@ class HomeState extends BaseStateRP {
 
   @override
   Widget getBody(BuildContext context) {
-    const duration = Duration(milliseconds: 200);
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: Column(
@@ -82,19 +99,19 @@ class HomeState extends BaseStateRP {
             children: [
               Expanded(
                 child: AnimatedSize(
-                  duration: duration,
-                  alignment: AlignmentGeometry.bottomStart,
-                  child: Autocomplete<String>(
+                  duration: Duration(milliseconds: 200),
+                  alignment: AlignmentGeometry.topStart,
+                  child: Autocomplete<CommandItem>(
                     textEditingController: _textEditingController,
                     optionsViewOpenDirection: OptionsViewOpenDirection.up,
                     focusNode: _focusNode,
                     optionsBuilder: (TextEditingValue value) {
-                      if (value.text.isEmpty) return const Iterable<String>.empty();
-                      return ['/设置1', '/设置2'].where((item) => item.contains(value.text));
+                      if (value.text.isEmpty) return const Iterable<CommandItem>.empty();
+                      return innerCommands.where((item) => item.commandPath.contains(value.text));
                     },
                     onSelected: (value) {
-                      print('Autocomplete onSelected = ' + value);
-                      _currentInput = value;
+                      print('Autocomplete onSelected = ' + value.toString());
+                      _currentInput = value.toString();
                     },
                     fieldViewBuilder:
                         (
@@ -105,9 +122,10 @@ class HomeState extends BaseStateRP {
                         ) {
                           return getFieldView(context, textEditingController, focusNode, onFieldSubmitted);
                         },
-                    optionsViewBuilder: (BuildContext context, AutocompleteOnSelected<String> onSelected, Iterable<String> options) {
-                      return getOptionsView(context, onSelected, options);
-                    },
+                    optionsViewBuilder:
+                        (BuildContext context, AutocompleteOnSelected<CommandItem> onSelected, Iterable<CommandItem> options) {
+                          return getOptionsView(context, onSelected, options);
+                        },
                   ),
                 ),
               ),
@@ -145,17 +163,20 @@ class HomeState extends BaseStateRP {
               ),
             ],
           ),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                currentItem.reasonEnd = !currentItem.reasonEnd;
-              });
-            },
-            child: Text(
-              currentItem.reasoningContent,
-              style: TextStyle(color: Colors.grey, fontSize: 12),
-              maxLines: currentItem.reasonEnd ? 2 : 999,
-              overflow: TextOverflow.fade,
+          Offstage(
+            offstage: currentItem.type == 1 || currentItem.reasonEnd && currentItem.reasoningContent.isEmpty,
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  currentItem.reasonEnd = !currentItem.reasonEnd;
+                });
+              },
+              child: Text(
+                currentItem.reasoningContent.isEmpty ? 'thinking...' : currentItem.reasoningContent,
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+                maxLines: currentItem.reasonEnd ? 2 : 999,
+                overflow: TextOverflow.fade,
+              ),
             ),
           ),
           Text(currentItem.content, style: TextStyle(color: Colors.grey.shade900, fontSize: 13)),
@@ -164,7 +185,7 @@ class HomeState extends BaseStateRP {
     );
   }
 
-  Widget getFieldView(BuildContext context, TextEditingController control, FocusNode focusNode, VoidCallback onFieldSubmitted) {
+  Widget getFieldView(BuildContext context, TextEditingController controller, FocusNode focusNode, VoidCallback onFieldSubmitted) {
     return Shortcuts(
       shortcuts: {LogicalKeySet(LogicalKeyboardKey.control): const SubmitIntent()},
       child: Actions(
@@ -178,10 +199,14 @@ class HomeState extends BaseStateRP {
           ),
         },
         child: TextField(
+          key: _uniqueKey,
+          autofocus: false,
+          // 加key避免decoration变化是重建失去焦点
           focusNode: focusNode,
           maxLines: _inputMaxLines,
-          controller: control,
+          controller: controller,
           showCursor: true,
+          onTap: null,
           onChanged: (value) {
             // print('TextField onChanged = ' + value);
             _currentInput = value;
@@ -195,7 +220,9 @@ class HomeState extends BaseStateRP {
             hintText: '请输入内容',
             contentPadding: EdgeInsetsDirectional.all(8),
             border: OutlineInputBorder(),
-            // prefixIcon: Text('prefixIcon'),
+            // prefix: Icon(Icons.eighteen_mp),
+            // prefixIconColor: Colors.grey,
+            // prefixIcon: GestureDetector(child: Icon(Icons.keyboard_voice_outlined), onTap: () {}),
             suffixIcon: TextFieldTapRegion(
               child: _inputMaxLines == 1
                   ? Row(
@@ -217,7 +244,7 @@ class HomeState extends BaseStateRP {
     );
   }
 
-  Widget getOptionsView(BuildContext context, AutocompleteOnSelected<String> onSelected, Iterable<String> options) {
+  Widget getOptionsView(BuildContext context, AutocompleteOnSelected<CommandItem> onSelected, Iterable<CommandItem> options) {
     return Align(
       alignment: Alignment.bottomLeft, // 贴底，向上生长
       child: ConstrainedBox(
@@ -235,10 +262,11 @@ class HomeState extends BaseStateRP {
                 visualDensity: const VisualDensity(vertical: -4),
                 // contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
                 minVerticalPadding: 4,
-                title: Text(item),
+                title: Text(item.commandPath),
+                subtitle: Text(item.desc),
+                trailing: Text(item.typeString),
                 onTap: () => onSelected(item),
                 // minTileHeight: 24,
-                trailing: Text('${i + 1}'),
               );
             },
           ),
@@ -254,8 +282,20 @@ class HomeState extends BaseStateRP {
         child: IconButton(icon: Icon(Icons.attach_file), onPressed: () {}),
       ),
       Tooltip(
-        message: '说话',
-        child: IconButton(icon: Icon(Icons.keyboard_voice), onPressed: () {}),
+        message: '点击切换为语音模式',
+        child: FutureBuilder(
+          future: _record.isRecording(),
+          builder: (context, asyncSnapshot) {
+            final recording = asyncSnapshot.data ?? false;
+            return IconButton(
+              color: recording ? Colors.blue : null,
+              icon: Icon(Icons.record_voice_over_outlined),
+              onPressed: () {
+                beginRecord();
+              },
+            );
+          },
+        ),
       ),
       Tooltip(
         message: '发送',
@@ -270,32 +310,75 @@ class HomeState extends BaseStateRP {
     ];
   }
 
+  void beginRecord() async {
+    final allChunks = <Uint8List>[];
+    if (await _record.isRecording()) {
+      if (_isInfinity) {
+        _record.pause();
+      } else {
+        String? blob = await _record.stop();
+        print('blob');
+        print(blob);
+        this.allChunks = allChunks;
+      }
+    } else {
+      if (_isInfinity) {
+        _record.resume();
+      } else {
+        final stream = await _record.startStream(const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 2));
+        final player = await AudioStreamPlayer.create(
+          sampleRate: 16000, // 你的音频采样率
+          channels: 2, // 1=单声道, 2=立体声
+          format: PcmFormat.s16le, // 16-bit signed little-endian
+        );
+        await player.play();
+
+        addListener(
+          stream.listen(
+            (bytes) {
+              allChunks.add(bytes);
+              print('bytes${bytes.length}');
+              // print(bytes);
+              // 当你的 Uint8List 数据块可用时
+              player.feed(bytes);
+            },
+            onDone: () {
+              print('done');
+              player.endOfStream();
+            },
+          ),
+        );
+      }
+    }
+    setState(() {});
+  }
+
   void _flushEvent(ChatItem currentItem, ChatItem info) {
     // 在 setState 中更新 UI
     setState(() {
-      currentItem.actor = info.actor;
       currentItem.reasoningContent = currentItem.reasoningContent + info.reasoningContent;
       currentItem.content = currentItem.content + info.content;
       if (currentItem.content.isNotEmpty) {
         currentItem.reasonEnd = true;
+      } else {
+        currentItem.reasonEnd = false;
       }
-    });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_controller != null && _controller!.hasClients) {
-        _controller!.animateTo(_controller!.position.maxScrollExtent, duration: const Duration(milliseconds: 50), curve: Curves.easeOut);
-      }
+      _scrollToEnd();
     });
   }
 
   void _errorEvent(ChatItem currentItem, ChatItem info, e) {
     setState(() {
-      currentItem.actor = info.actor;
-      currentItem.reasoningContent = info.reasoningContent;
+      currentItem.reasoningContent = currentItem.reasoningContent + info.reasoningContent;
       currentItem.content = e.toString();
       currentItem.reasonEnd = true;
     });
     // 下一帧执行滚动动画
+    _scrollToEnd();
+  }
+
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_controller != null && _controller!.hasClients) {
         _controller!.animateTo(_controller!.position.maxScrollExtent, duration: const Duration(milliseconds: 50), curve: Curves.easeOut);
@@ -319,7 +402,6 @@ class HomeState extends BaseStateRP {
       "backend_sampling": false,
       "timings_per_token": true,
     };
-
     chatList.add(
       ChatItem()
         ..type = 1
@@ -327,12 +409,15 @@ class HomeState extends BaseStateRP {
         ..content = _currentInput,
     );
 
-    final currentItem = ChatItem()..type = 2;
+    final currentItem = ChatItem()
+      ..type = 2
+      ..actor = 'AI:';
     chatList.add(currentItem);
-
     setState(() {});
 
-    // custom(request, currentItem);
+    _scrollToEnd();
+
+    // customChat(request, currentItem);
     // langchain(_currentInput, currentItem);
     langchainTool(_currentInput, currentItem);
     // langchainRag(_currentInput, currentItem);
@@ -389,7 +474,7 @@ class HomeState extends BaseStateRP {
     );
   }
 
-  void custom(dynamic request, ChatItem currentItem) {
+  void customChat(dynamic request, ChatItem currentItem) {
     final openaiVm = ref.read(openaiVmProvider.notifier);
     addListener(
       openaiVm.customChat(
