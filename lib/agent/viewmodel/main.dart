@@ -43,7 +43,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
 
     return stream.listen(
       (chunk) {
-        ChatItem chatItem = ChatItem()
+        ChatItemVo chatItem = ChatItemVo()
           ..reasoningContent = ''
           ..content = chunk;
 
@@ -51,7 +51,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
       },
       onDone: onDone,
       onError: (e) {
-        ChatItem info = ChatItem();
+        ChatItemVo info = ChatItemVo();
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;
@@ -63,17 +63,19 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
   StreamSubscription langchainChatTool(dynamic request, {Function? onFlush, void Function()? onDone, Function? onError}) {
     final llm = ref.read(llmProvider);
 
-    final tools = ToolWrapper(onFlush);
+    final tools = ToolWrapper(onFlush, ref: ref);
 
     final agent = ToolsAgent.fromLLMAndTools(
       llm: llm,
       tools: [
-        tools.goRouterTool(),
+        // tools.goRouterTool(),
         tools.currentTimeTool(),
+        tools.changeTheme(),
         CalculatorTool(),
         // 搜索引擎服务
         // TavilySearchResultsTool(
         //   baseUrl: 'http://www.baidu.com',
+        //   apiKey: '',
         //   defaultOptions: TavilySearchResultsToolOptions(maxResults: 10),
         // ),
       ],
@@ -84,26 +86,26 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
       maxExecutionTime: Duration(seconds: 60),
       earlyStoppingMethod: AgentEarlyStoppingMethod.generate,
       // 兜底方案
-      returnIntermediateSteps: true, // add intermediate_steps return map field
+      // returnIntermediateSteps: true, // add intermediate_steps return map field
       // handleParsingErrors: (OutputParserException e) {
       //   print(e);
       //   return {};
       // },
     );
 
-    final stream = executor.stream({'input': request});
+    final stream = executor.stream({'input': request}, options: ChainOptions());
 
     return stream.listen(
       (chunk) {
         print('chunk = ${chunk.toString()}');
-        ChatItem chatItem = ChatItem()
+        ChatItemVo chatItem = ChatItemVo()
           ..reasoningContent = ''
           ..content = chunk['output'];
         onFlush?.call(chatItem);
       },
       onDone: onDone,
       onError: (e) {
-        ChatItem info = ChatItem();
+        ChatItemVo info = ChatItemVo();
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;
@@ -125,7 +127,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
         final text = chunk.output.content.whereType<AIChatMessageTextBlock>().map((block) => block.text).join('');
         content.write(text);
 
-        ChatItem chatItem = ChatItem()
+        ChatItemVo chatItem = ChatItemVo()
           ..reasoningContent = reasoningContent.toString()
           ..content = content.toString();
 
@@ -134,7 +136,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
         content.clear();
       },
       onError: (e) {
-        ChatItem info = ChatItem();
+        ChatItemVo info = ChatItemVo();
         info.reasoningContent = '';
         info.content = e.toString();
         info.reasonEnd = true;
@@ -145,7 +147,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
   }
 
   /// 使用http client实现流式接口
-  List customChat(dynamic request, {Function? onFlush, Function? onDone, Function? onError}) {
+  (StreamSubscription, Completer) customChat(dynamic request, {Function? onFlush, Function? onDone, Function? onError}) {
     final openai = ref.read(openAIHttpProvider);
     Completer abortTrigger = Completer();
     final response = openai.chat(request, abortTrigger: abortTrigger.future);
@@ -167,7 +169,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
           final json = jsonDecode(data);
           final reasoningContent = json['choices'][0]['delta']['reasoning_content'] ?? '';
           final content = json['choices'][0]['delta']['content'] ?? '';
-          ChatItem chatItem = ChatItem()
+          ChatItemVo chatItem = ChatItemVo()
             ..reasoningContent = reasoningContent
             ..content = content;
 
@@ -198,7 +200,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
       },
       onError: (e) {
         print('onError e.runtimeType = ${e.runtimeType}');
-        ChatItem info = ChatItem();
+        ChatItemVo info = ChatItemVo();
 
         info.reasoningContent = '';
         info.content = e.toString();
@@ -215,7 +217,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
       cancelOnError: true,
     );
 
-    return [_streamSubscription, abortTrigger];
+    return (_streamSubscription!, abortTrigger);
   }
 }
 

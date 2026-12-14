@@ -22,4 +22,4 @@ class CommandItem {
   }
 }
 
-final innerCommands = <CommandItem>[CommandItem(CommandType.router, '/setting', '跳转至指定界面')];
+final innerCommands = <CommandItem>[CommandItem(CommandType.router, '/setting', '跳转至系统设置界面')];

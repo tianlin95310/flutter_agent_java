@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_agent_java/agent/model/hive.dart';
 import 'package:flutter_agent_java/agent/view/ui.dart';
 import 'package:flutter_agent_java/splash.dart';
 import 'package:flutter_lib_common/main.dart';
@@ -28,6 +29,8 @@ final GoRouter router = GoRouter(
 );
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await HiveModel.init();
   const appConfig = {};
   // 错误处理
   if (kReleaseMode) {

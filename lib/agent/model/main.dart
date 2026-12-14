@@ -29,14 +29,14 @@ class OpenAIRequest {
 // interface / base / sealed / final
 
 abstract interface class AIRepository {
-  Stream<String> chat(dynamic request, {CancelToken? cancelToken, Future? abortTrigger});
+  Stream<String> chat(dynamic request, {CancelToken? cancelToken, Future<dynamic>? abortTrigger});
 }
 
 // dart >= 3.6
 class OpenAIRepositoryDio(final HttpService _httpService) implements AIRepository {
   /// 此种方式无法实现局部读取，请求会在完毕时一次性执行
   @override
-  Stream<String> chat(request, {CancelToken? cancelToken, Future<dynamic>? abortTrigger}) async* {
+  Stream<String> chat(dynamic request, {CancelToken? cancelToken, Future<dynamic>? abortTrigger}) async* {
     final response = await _httpService.dio.post<ResponseBody>(
       'http://127.0.0.1:10001/v1/chat/completions',
       data: request,
