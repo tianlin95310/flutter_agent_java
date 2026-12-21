@@ -4,3 +4,4 @@ extensions:
   - riverpod: true
   - provider: true
   - shared_preferences: true
+  - hive_ce: true

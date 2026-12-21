@@ -2,8 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_agent_java/agent/model/hive.dart';
 import 'package:flutter_agent_java/agent/view/ui.dart';
+import 'package:flutter_agent_java/setting/tool-setting.dart';
 import 'package:flutter_agent_java/splash.dart';
 import 'package:flutter_lib_common/main.dart';
+import 'package:flutter_lib_common/store/main.dart';
+import 'package:flutter_lib_common/themes/main-riverpod-m3.dart';
 
 import 'setting/model-setting.dart';
 
@@ -23,6 +26,7 @@ final GoRouter router = GoRouter(
       },
     ),
     GoRoute(path: '/setting', builder: (BuildContext context, GoRouterState state) => ModelSetting()),
+    GoRoute(path: '/tools', builder: (BuildContext context, GoRouterState state) => ToolSetting()),
   ],
   // 配置 404 错误页
   // errorBuilder: (context, state) => const ErrorScreen(),
@@ -31,12 +35,11 @@ final GoRouter router = GoRouter(
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveModel.init();
-  const appConfig = {};
+  final appConfig = {'seedColor': await StoreUtil.getValue('seedColor') ?? TLThemesRPM3.defaultColor.toARGB32()};
   // 错误处理
   if (kReleaseMode) {
     FlutterError.onError = (details) {
-      print('FlutterError onError details');
-      print(details);
+      debugPrint('FlutterError onError details = $details');
       // 上报崩溃
     };
   }

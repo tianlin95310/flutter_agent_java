@@ -19,7 +19,7 @@ class ModelSetting extends ConsumerStatefulWidget {
   }
 }
 
-class ModelSettingState extends BaseStateRP {
+class ModelSettingState extends BaseStateRP<ModelSetting> {
   Uint8List? _uintListUser;
 
   Uint8List? _uintListAI;
@@ -32,19 +32,17 @@ class ModelSettingState extends BaseStateRP {
     _themeMode = ref.read(themeNotifierProvider).themeMode;
     super.initState();
   }
-
   void initAvatar() async {
-    String base64 = await StoreUtil.get('user-head');
+    String base64 = await StoreUtil.get<String>('user-head');
     if (base64.isNotEmpty) {
       _uintListUser = base64Decode(base64);
     }
-    String base64AI = await StoreUtil.get('ai-head');
+    String base64AI = await StoreUtil.get<String>('ai-head');
     if (base64AI.isNotEmpty) {
       _uintListAI = base64Decode(base64AI);
     }
     setState(() {});
   }
-
   @override
   PreferredSizeWidget? getAppBar(BuildContext context) {
     return AppBar(
@@ -67,7 +65,7 @@ class ModelSettingState extends BaseStateRP {
                 if (result != null) {
                   _uintListUser = result;
                   String base64 = base64Encode(result);
-                  print(base64);
+                  debugPrint(base64);
                   StoreUtil.set('user-head', base64);
                 }
                 setState(() {});
@@ -83,7 +81,7 @@ class ModelSettingState extends BaseStateRP {
                 if (result != null) {
                   _uintListAI = result;
                   String base64 = base64Encode(result);
-                  print(base64);
+                  debugPrint(base64);
                   StoreUtil.set('ai-head', base64);
                 }
                 setState(() {});

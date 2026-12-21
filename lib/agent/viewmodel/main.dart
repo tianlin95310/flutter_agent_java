@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_agent_java/agent/model/main.dart';
 import 'package:flutter_lib_common/main.dart';
 import 'package:langchain/langchain.dart';
-import 'package:langchain_community/langchain_community.dart';
 
 import '../model/vo.dart';
+import '../tools/ffmpeg_tools.dart';
 import '../tools/llm.dart';
-import '../tools/tools.dart';
+import '../tools/system_tool.dart';
 
 class OpenAIVM extends AsyncNotifier<Stream<String>?> {
   StreamSubscription? _streamSubscription;
@@ -21,7 +22,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
   }
 
   Future<StreamSubscription> langchainChatRag(dynamic request, {Function? onFlush, void Function()? onDone, Function? onError}) async {
-    print('langchainChatRag');
+    debugPrint('langchainChatRag');
     final llm = ref.read(llmProvider);
     final embeddings = ref.read(embeddingsProvider);
     final vectorStore = await MemoryVectorStore.fromText(
@@ -63,23 +64,10 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
   StreamSubscription langchainChatTool(dynamic request, {Function? onFlush, void Function()? onDone, Function? onError}) {
     final llm = ref.read(llmProvider);
 
-    final tools = ToolWrapper(onFlush, ref: ref);
+    final systemTool = SystemTool(onFlush, ref);
+    final ffmpegTool = FfmpegTool(onFlush, ref);
 
-    final agent = ToolsAgent.fromLLMAndTools(
-      llm: llm,
-      tools: [
-        // tools.goRouterTool(),
-        tools.currentTimeTool(),
-        tools.changeTheme(),
-        CalculatorTool(),
-        // 搜索引擎服务
-        // TavilySearchResultsTool(
-        //   baseUrl: 'http://www.baidu.com',
-        //   apiKey: '',
-        //   defaultOptions: TavilySearchResultsToolOptions(maxResults: 10),
-        // ),
-      ],
-    );
+    final agent = ToolsAgent.fromLLMAndTools(llm: llm, tools: [...systemTool.toolSet(), ...ffmpegTool.toolSet()]);
     final executor = AgentExecutor(
       agent: agent,
       maxIterations: 5,
@@ -87,17 +75,13 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
       earlyStoppingMethod: AgentEarlyStoppingMethod.generate,
       // 兜底方案
       // returnIntermediateSteps: true, // add intermediate_steps return map field
-      // handleParsingErrors: (OutputParserException e) {
-      //   print(e);
-      //   return {};
-      // },
     );
 
     final stream = executor.stream({'input': request}, options: ChainOptions());
 
     return stream.listen(
       (chunk) {
-        print('chunk = ${chunk.toString()}');
+        debugPrint('chunk = ${chunk.toString()}');
         ChatItemVo chatItem = ChatItemVo()
           ..reasoningContent = ''
           ..content = chunk['output'];
@@ -151,8 +135,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
     final openai = ref.read(openAIHttpProvider);
     Completer abortTrigger = Completer();
     final response = openai.chat(request, abortTrigger: abortTrigger.future);
-    print('response = ');
-    print(response);
+    debugPrint('response = ${response.toString()}');
 
     _streamSubscription?.cancel();
     _streamSubscription = response.listen(
@@ -199,7 +182,7 @@ class OpenAIVM extends AsyncNotifier<Stream<String>?> {
         }
       },
       onError: (e) {
-        print('onError e.runtimeType = ${e.runtimeType}');
+        debugPrint('onError e.runtimeType = ${e.runtimeType}');
         ChatItemVo info = ChatItemVo();
 
         info.reasoningContent = '';

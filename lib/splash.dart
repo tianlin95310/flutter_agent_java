@@ -12,7 +12,7 @@ class PageSplash extends ConsumerStatefulWidget {
   }
 }
 
-class PageSplashState extends BaseStateRP {
+class PageSplashState extends BaseStateRP<PageSplash> {
   late final Timer _timer;
 
   int _durationTime = 3;

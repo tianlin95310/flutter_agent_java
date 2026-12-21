@@ -22,7 +22,7 @@ class ChatTaskPo {
 
   String brief;
 
-  List<ChatItemPo> chatList = [];
+  List<ChatItemPo> poItems = [];
 
   DateTime createdAt = DateTime.now();
 
@@ -30,5 +30,5 @@ class ChatTaskPo {
 
   ChatTaskPo() : tid = Utils.generate32Uuid(), brief = '新任务';
 
-  ChatTaskPo.from(this.tid, this.brief, this.chatList, this.createdAt, this.updateTime);
+  ChatTaskPo.from(this.tid, this.brief, this.poItems, this.createdAt, this.updateTime);
 }

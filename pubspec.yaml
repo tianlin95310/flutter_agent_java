@@ -57,6 +57,7 @@ dependencies:
 
   riverpod_annotation: ^4.0.8
 
+  ffmpeg_kit_flutter_new_full: ^4.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

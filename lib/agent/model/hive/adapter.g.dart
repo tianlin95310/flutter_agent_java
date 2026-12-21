@@ -102,7 +102,7 @@ class ChatTaskPoAdapter extends TypeAdapter<ChatTaskPo> {
     return ChatTaskPo()
       ..tid = field0 as String
       ..brief = field1 as String
-      ..chatList = (field2 as List).cast<ChatItemPo>()
+      ..poItems = (field2 as List).cast<ChatItemPo>()
       ..createdAt = field3 as DateTime
       ..updateTime = field4 as DateTime;
   }
@@ -116,7 +116,7 @@ class ChatTaskPoAdapter extends TypeAdapter<ChatTaskPo> {
       ..writeByte(1)
       ..write(obj.brief)
       ..writeByte(2)
-      ..write(obj.chatList)
+      ..write(obj.poItems)
       ..writeByte(3)
       ..write(obj.createdAt)
       ..writeByte(4)

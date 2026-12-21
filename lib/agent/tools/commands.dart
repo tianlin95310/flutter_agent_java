@@ -22,4 +22,7 @@ class CommandItem {
   }
 }
 
-final innerCommands = <CommandItem>[CommandItem(CommandType.router, '/setting', '跳转至系统设置界面')];
+final innerCommands = <CommandItem>[
+  CommandItem(CommandType.router, '/setting', '跳转至系统设置界面'),
+  CommandItem(.command, '/audio', '选择文件提取音频内容'),
+];

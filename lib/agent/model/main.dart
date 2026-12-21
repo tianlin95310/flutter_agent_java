@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_agent_java/utils/http.dart';
 import 'package:flutter_lib_common/main.dart';
 
@@ -51,8 +52,7 @@ class OpenAIRepositoryDio(final HttpService _httpService) implements AIRepositor
       ),
     );
     final stream = response.data?.stream;
-    print('stream is');
-    print(stream);
+    debugPrint('stream = ${stream.toString()}');
     if (stream == null) {
       throw StateError('No response stream available');
     }
@@ -62,15 +62,14 @@ class OpenAIRepositoryDio(final HttpService _httpService) implements AIRepositor
   /// 读取Uint8List流
   Stream<String> readFromStream(Stream<Uint8List> stream) async* {
     final textStream = stream.cast<List<int>>().transform(const Utf8Decoder(allowMalformed: true));
-    print('textStream is');
-    print(textStream);
+    debugPrint('textStream = ${textStream.toString()}');
 
     String buffer = '';
 
     await for (final chunk in textStream) {
       buffer += chunk;
 
-      print(chunk);
+      debugPrint('chunk = $chunk');
 
       // SSE 事件以 \n\n 分隔
       while (buffer.contains('\n\n')) {

@@ -28,7 +28,7 @@ class ChatItemVo extends ChatItemPo {
 }
 
 class ChatTaskVo extends ChatTaskPo {
-  List<ChatItemVo> chartItems = [];
+  List<ChatItemVo> voItems = [];
 
   ChatTaskVo();
 
@@ -38,25 +38,25 @@ class ChatTaskVo extends ChatTaskPo {
       ..brief = po.brief
       ..createdAt = po.createdAt
       ..updateTime = po.updateTime
-      ..chartItems = po.chatList.map((item) => ChatItemVo.fromPo(item)).toList();
+      ..voItems = po.poItems.map((item) => ChatItemVo.fromPo(item)).toList();
   }
 
   ChatTaskPo toPo() {
-    return ChatTaskPo.from(tid, brief, chartItems.map((item) => item.toPo()).toList(), createdAt, updateTime);
+    return ChatTaskPo.from(tid, brief, voItems.map((item) => item.toPo()).toList(), createdAt, updateTime);
   }
 
   factory ChatTaskVo.random() {
     return ChatTaskVo()
       ..tid = Utils.generate32Uuid()
       ..brief = '新任务'
-      ..chartItems = []
+      ..voItems = []
       ..createdAt = DateTime.now()
       ..updateTime = DateTime.now();
   }
 
   @override
   String toString() {
-    return 'ChatTaskVo{cId: $tid, brief: $brief, chartItems = ${chartItems.length}';
+    return 'ChatTaskVo{cId: $tid, brief: $brief, chartItems = ${voItems.length}';
   }
 }
 
